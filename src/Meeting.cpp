@@ -1,7 +1,7 @@
 #include "Meeting.h"
 #include <utility>
 #include "Dijkstra.h"
-#include "StationBST.h"
+#include "StationHashTable.h"
 
 namespace {
 // 가장 오래 걸리는 사람의 시간이 짧은 순, 같으면 시간 합이 짧은 순
@@ -47,19 +47,18 @@ DynamicArray<Candidate> rankMeetingPlaces(const Graph& g,
         if (static_cast<int>(d.size()) != g.size()) return {};
     }
 
-    // 1. 역 이름별로 정점 묶기 (같은 이름의 호선 정점들이 한 노드에 모인다)
-    StationBST bst;
+    // 1. 역 이름별로 정점 묶기 (같은 이름의 호선 정점들을 한 목록에 모은다)
+    StationHashTable stationIndex;
     DynamicArray<std::string> names;  // 처음 나온 순서대로 고유한 역 이름
     for (int v = 0; v < g.size(); v++) {
         const std::string& name = g.vertex(v).name;
-        if (bst.find(name) == nullptr) names.push_back(name);
-        bst.insert(name, v);
+        if (stationIndex.insert(name, v)) names.push_back(name);
     }
 
     // 2. 역마다 사람별 최소 시간 -> max, sum 계산
     DynamicArray<Candidate> candidates;
     for (const std::string& name : names) {
-        const StationBST::VertexList& vertices = *bst.find(name);
+        const StationHashTable::VertexList& vertices = *stationIndex.find(name);
         Candidate c{name, 0, 0, {}};
         bool reachable = true;
         for (const DynamicArray<int>& d : dist) {
