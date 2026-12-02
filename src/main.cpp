@@ -5,7 +5,7 @@
 #include <iostream>
 #include <string>
 #include "Graph.h"
-#include "StationBST.h"
+#include "StationHashTable.h"
 #include "Dijkstra.h"
 #include "PathPrinter.h"
 #include "Meeting.h"
@@ -68,13 +68,14 @@ int toNumber(const std::string& text) {
 }
 
 // 역 이름 -> 그 역의 모든 호선 정점. "강남역"처럼 끝에 "역"을 붙여도 찾는다.
-const StationBST::VertexList* findStation(const StationBST& bst, const std::string& name) {
-    if (name == "총신대입구" || name == "총신대입구역") return bst.find("이수");
-    const StationBST::VertexList* found = bst.find(name);
+const StationHashTable::VertexList* findStation(const StationHashTable& stationIndex,
+                                                const std::string& name) {
+    if (name == "총신대입구" || name == "총신대입구역") return stationIndex.find("이수");
+    const StationHashTable::VertexList* found = stationIndex.find(name);
     const std::string suffix = "역";
     if (found == nullptr && name.size() > suffix.size() &&
         name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0) {
-        found = bst.find(name.substr(0, name.size() - suffix.size()));
+        found = stationIndex.find(name.substr(0, name.size() - suffix.size()));
     }
     return found;
 }
@@ -94,8 +95,8 @@ int main() {
     checkConnected(g);
 
     // 2. 역 이름 사전 (성원)
-    StationBST bst;
-    for (int v = 0; v < g.size(); v++) bst.insert(g.vertex(v).name, v);
+    StationHashTable stationIndex;
+    for (int v = 0; v < g.size(); v++) stationIndex.insert(g.vertex(v).name, v);
 
     // 3. 입력: 출발역 k곳, 도착역(선택)
     std::string line;
@@ -107,23 +108,23 @@ int main() {
     }
 
     DynamicArray<std::string> startNames;
-    DynamicArray<const StationBST::VertexList*> starts;
+    DynamicArray<const StationHashTable::VertexList*> starts;
     for (int p = 0; p < k; p++) {
-        const StationBST::VertexList* found = nullptr;
+        const StationHashTable::VertexList* found = nullptr;
         while (found == nullptr) {
             if (!readLine(std::to_string(p + 1) + "번째 사람 출발역: ", line)) return 0;
-            found = findStation(bst, line);
+            found = findStation(stationIndex, line);
             if (found == nullptr) std::cout << "  역을 찾지 못했습니다. 다시 입력해 주세요.\n";
         }
         startNames.push_back(g.vertex((*found)[0]).name);
         starts.push_back(found);
     }
 
-    const StationBST::VertexList* fixedTarget = nullptr;
+    const StationHashTable::VertexList* fixedTarget = nullptr;
     while (true) {
         if (!readLine("도착역을 정했으면 입력하고, 추천을 받으려면 Enter: ", line)) return 0;
         if (line.empty()) break;
-        fixedTarget = findStation(bst, line);
+        fixedTarget = findStation(stationIndex, line);
         if (fixedTarget != nullptr) break;
         std::cout << "  역을 찾지 못했습니다. 다시 입력해 주세요.\n";
     }
